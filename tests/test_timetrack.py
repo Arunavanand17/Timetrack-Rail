@@ -310,6 +310,95 @@ class TimeTrackRailTestCase(unittest.TestCase):
         # Thu 2026-12-24 01:05 at PRYJ originated Wed 2026-12-23 (running!)
         self.assertEqual(len(run_deadline_search(mock_overnight, 'PRYJ', 'NDLS', date(2026, 12, 24), time(9, 0), 30)['trains']), 1)
 
+    def test_phase9_community_security_voting_reports_and_ratelimit(self):
+        # 1. Create a post as Alice
+        self._register('Alice', 'alice9@example.com')
+        post = self.client.post('/api/community/posts', json={
+            'category': 'Travel Tip', 'station_or_route': 'CSMT',
+            'title': 'Peak hour exit tip', 'body': 'Allow 15 extra minutes during morning peak hours at CSMT.'
+        }).get_json()['post']
+        pid = post['id']
+
+        # Owner cannot report own post (400)
+        self.assertEqual(
+            self.client.post(f'/api/community/posts/{pid}/report', json={'reason': 'Spam'}).status_code, 400
+        )
+
+        # Invalid category filter rejected (400)
+        self.assertEqual(self.client.get('/api/community/posts?category=InvalidCat').status_code, 400)
+
+        # 2. Unauthenticated vote & report MUST return 401
+        self.client.post('/api/auth/logout')
+        self.assertEqual(self.client.post(f'/api/community/posts/{pid}/helpful').status_code, 401)
+        self.assertEqual(
+            self.client.post(f'/api/community/posts/{pid}/report', json={'reason': 'Spam'}).status_code, 401
+        )
+        self.assertEqual(self.client.delete(f'/api/community/posts/{pid}').status_code, 401)
+
+        # 3. Bob votes once (200), duplicate vote blocked (409), count stays 1
+        self._register('Bob', 'bob9@example.com')
+        v1 = self.client.post(f'/api/community/posts/{pid}/helpful')
+        self.assertEqual(v1.status_code, 200)
+        self.assertEqual(v1.get_json()['helpful_count'], 1)
+        v2 = self.client.post(f'/api/community/posts/{pid}/helpful')
+        self.assertEqual(v2.status_code, 409)
+        self.assertEqual(v2.get_json()['helpful_count'], 1)
+
+        # Bob cannot delete Alice's post (404)
+        self.assertEqual(self.client.delete(f'/api/community/posts/{pid}').status_code, 404)
+
+        # Invalid report reason rejected (400)
+        self.assertEqual(
+            self.client.post(f'/api/community/posts/{pid}/report', json={'reason': 'Because I said so'}).status_code, 400
+        )
+        # Valid report succeeds (200), duplicate blocked (409)
+        self.assertEqual(
+            self.client.post(f'/api/community/posts/{pid}/report', json={'reason': 'Spam', 'details': 'test'}).status_code, 200
+        )
+        self.assertEqual(
+            self.client.post(f'/api/community/posts/{pid}/report', json={'reason': 'Spam'}).status_code, 409
+        )
+
+        # 4 more unique users reporting auto-hides the post (threshold = 5)
+        for idx in range(2, 6):
+            self.client.post('/api/auth/logout')
+            self._register(f'User{idx}', f'u{idx}@example.com')
+            r_rep = self.client.post(f'/api/community/posts/{pid}/report', json={'reason': 'Inaccurate Information'})
+            self.assertEqual(r_rep.status_code, 200)
+        visible_ids = [p['id'] for p in self.client.get('/api/community/posts').get_json()['posts']]
+        self.assertNotIn(pid, visible_ids)
+
+    def test_phase9_rate_limit_header_sqli_and_fk_cascade(self):
+        from timetrack.db import get_db
+
+        # Rate limiter returns 429 with Retry-After header
+        hit_429 = None
+        for _ in range(25):
+            r = self.client.post('/api/auth/login', json={'email': 'nobody@example.com', 'password': 'wrongpassword'})
+            if r.status_code == 429:
+                hit_429 = r
+                break
+        self.assertIsNotNone(hit_429)
+        self.assertIn('Retry-After', hit_429.headers)
+
+        # SQL injection resistance across query params
+        self.assertEqual(self.client.get("/api/stations?q=' OR '1'='1").get_json()['count'], 0)
+        self.assertEqual(self.client.get("/api/trains/live?train_number=' OR 1=1 --").get_json()['mode'], 'unavailable')
+
+        # Foreign-key cascade works on delete
+        reset_rate_limits()
+        self._register('FkUser', 'fk@example.com')
+        with self.app.app_context():
+            with get_db() as db:
+                uid = db.execute('SELECT id FROM users WHERE email=?', ('fk@example.com',)).fetchone()['id']
+                db.execute(
+                    'INSERT INTO saved_journeys (user_id, title, source, destination, journey_date) VALUES (?, ?, ?, ?, ?)',
+                    (uid, 'Cascade', 'PUNE', 'CSMT', '2026-12-22')
+                )
+                db.execute('DELETE FROM users WHERE id=?', (uid,))
+                rem = db.execute('SELECT COUNT(*) AS c FROM saved_journeys WHERE user_id=?', (uid,)).fetchone()['c']
+                self.assertEqual(rem, 0)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

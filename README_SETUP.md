@@ -47,9 +47,13 @@ All configuration is environment-driven via `.env` (never commit `.env`):
 | `COOKIE_SECURE` | `0` | Set to `1` in HTTPS production deployments |
 | `ALLOWED_ORIGINS` | *(empty — same-origin)* | Comma-separated origins allowed for CORS/CSRF |
 | `DATABASE_PATH` | `timetrack_rail.db` (`/tmp/timetrack_rail.db` on Vercel) | SQLite database file path |
+| `DATABASE_URL` | *(empty)* | Future PostgreSQL connection URL (see `DATABASE_MIGRATION.md`) |
 | `GEMINI_API_KEY` | *(empty)* | Google Gemini API key for live AI responses |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID |
-| `RATE_LIMIT_ENABLED` | `1` | Toggle in-memory rate limiting |
+| `RATE_LIMIT_ENABLED` | `1` | Toggle sliding-window rate limiting |
+| `RATE_LIMIT_BACKEND` | `memory` | `memory` (default, free) or `redis` (optional multi-worker) |
+| `REDIS_URL` | *(empty)* | Optional Redis URL when `RATE_LIMIT_BACKEND=redis` |
+| `TRUST_PROXY_HOPS` | `0` | Trusted reverse-proxy hops for `X-Forwarded-For` (`1` on Render) |
 | `RAILWAY_PROVIDER` | `local` | Railway data provider adapter (`local` scheduled/demo) |
 | `RAILWAY_API_KEY` | *(empty)* | Future authorized railway partner API key |
 | `RAILWAY_API_BASE_URL` | *(empty)* | Future authorized railway partner base URL |
@@ -64,7 +68,7 @@ All configuration is environment-driven via `.env` (never commit `.env`):
 python -m unittest discover -s tests -v
 ```
 
-Expected result: **10/10 tests passing** (`OK`).
+Expected result: **12/12 tests passing** (`OK`).
 
 ---
 

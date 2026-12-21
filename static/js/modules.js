@@ -405,18 +405,48 @@ async function loadCommunityPosts() {
     `;
     const pact = item.querySelector('[data-pact]');
     const up = document.createElement('button');
-    up.className = 'btn btn-soft btn-sm'; up.textContent = `Helpful (${p.helpful_count})`;
+    up.className = 'btn btn-soft btn-sm';
+    up.textContent = p.user_has_voted ? `Helpful ✓ (${p.helpful_count})` : `Helpful (${p.helpful_count})`;
+    if (p.user_has_voted) up.disabled = true;
     up.onclick = async () => {
+      if (!AppState.user) { showToast('Please sign in to vote on posts.'); navigate('profile'); return; }
       const r = await api(`/api/community/posts/${p.id}/helpful`, { method: 'POST' });
-      if (!r.error) up.textContent = `Helpful (${r.helpful_count})`;
+      if (r.error) {
+        showToast(r.error);
+        if (typeof r.helpful_count === 'number') { up.textContent = `Helpful ✓ (${r.helpful_count})`; up.disabled = true; }
+      } else {
+        up.textContent = `Helpful ✓ (${r.helpful_count})`;
+        up.disabled = true;
+      }
     };
-    const rep = document.createElement('button');
-    rep.className = 'btn btn-outline btn-sm'; rep.textContent = 'Report';
-    rep.onclick = async () => {
-      const r = await api(`/api/community/posts/${p.id}/report`, { method: 'POST' });
-      showToast(r.message || r.error);
-    };
-    pact.append(up, rep);
+    pact.appendChild(up);
+
+    if (p.is_owner) {
+      const del = document.createElement('button');
+      del.className = 'btn btn-danger btn-sm';
+      del.textContent = 'Delete';
+      del.onclick = async () => {
+        const r = await api(`/api/community/posts/${p.id}`, { method: 'DELETE' });
+        showToast(r.error || r.message);
+        if (!r.error) loadCommunityPosts();
+      };
+      pact.appendChild(del);
+    } else {
+      const rep = document.createElement('button');
+      rep.className = 'btn btn-outline btn-sm';
+      rep.textContent = p.user_has_reported ? 'Reported' : 'Report';
+      if (p.user_has_reported) rep.disabled = true;
+      rep.onclick = async () => {
+        if (!AppState.user) { showToast('Please sign in to report posts.'); navigate('profile'); return; }
+        const reasons = ['Spam', 'Personal Info / PNR', 'Inaccurate Information', 'Abusive / Harassment', 'Other'];
+        const chosen = prompt(`Select report reason:\n- ${reasons.join('\n- ')}`, 'Spam');
+        if (!chosen) return;
+        const r = await api(`/api/community/posts/${p.id}/report`, jsonBody('POST', { reason: chosen.trim() }));
+        showToast(r.message || r.error);
+        if (!r.error) { rep.textContent = 'Reported'; rep.disabled = true; }
+      };
+      pact.appendChild(rep);
+    }
     wrap.appendChild(item);
   });
 }

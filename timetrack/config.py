@@ -46,4 +46,11 @@ class Config:
     RAILWAY_API_BASE_URL = os.getenv('RAILWAY_API_BASE_URL', '').strip()
 
     RATE_LIMIT_ENABLED = os.getenv('RATE_LIMIT_ENABLED', '1').strip() not in ('0', 'false', 'no')
+    RATE_LIMIT_BACKEND = os.getenv('RATE_LIMIT_BACKEND', 'memory').strip().lower() or 'memory'
+    REDIS_URL = os.getenv('REDIS_URL', '').strip()
+    try:
+        TRUST_PROXY_HOPS = max(0, int(os.getenv('TRUST_PROXY_HOPS', '0').strip() or '0'))
+    except ValueError:
+        TRUST_PROXY_HOPS = 0
+    DATABASE_URL = os.getenv('DATABASE_URL', '').strip()  # Future PostgreSQL connection URL
     MAX_CONTENT_LENGTH = 512 * 1024  # 512 KB request payload cap

@@ -76,6 +76,23 @@
 - Created and verified `TimeTrack-Rail-v2-Release.zip` (excluded `.venv/`, `.env`, `*.db*`, `__pycache__/`, `.pytest_cache/`, `node_modules/`, `*.zip`).
 - Extracted ZIP into a clean temp directory and verified all required folders (`timetrack/`, `templates/`, `static/`, `tests/`), docs, zero forbidden files, and clean test suite pass on the extracted copy.
 
+### Phase 9 — Production Security Hardening (DONE)
+- **Community Security (`timetrack/db.py`, `timetrack/routes/community_routes.py`, `static/js/modules.js`)**:
+  - Added `community_votes` and `community_reports` tables with `UNIQUE(post_id, user_id)` and `ON DELETE CASCADE` foreign keys.
+  - Required `@login_required` and `@rate_limit` on `helpful`, `report`, and owner-only `DELETE /api/community/posts/<id>`.
+  - Enforced duplicate-vote (`409`) and duplicate-report (`409`) prevention, explicit report reason allowlist (`400` on invalid reason), self-report block (`400`), category filter validation (`400`), and auto-hide only at 5 unique authenticated reporters.
+- **Rate Limiting (`timetrack/services/security.py`, `timetrack/config.py`)**:
+  - Added bounded in-memory sliding-window limiter with stale-bucket eviction (`_MAX_BUCKETS = 10000`) and `Retry-After` header on `429`.
+  - Added optional Redis backend (`RATE_LIMIT_BACKEND=redis`, `REDIS_URL=...`) with safe automatic fallback to memory (zero mandatory paid services).
+  - Hardened client IP extraction with `TRUST_PROXY_HOPS` (no longer blindly trusts leftmost `X-Forwarded-For`).
+- **Database Readiness (`timetrack/db.py`, `DATABASE_MIGRATION.md`)**:
+  - Added `PRAGMA busy_timeout = 15000` for concurrent SQLite access alongside `WAL` mode and `PRAGMA foreign_keys = ON`.
+  - Documented non-destructive SQLite → PostgreSQL migration strategy and rollback plan in `DATABASE_MIGRATION.md`.
+- **Deployment Config (`.env.example`, `render.yaml`, `README_SETUP.md`)**:
+  - Added safe placeholders for `DATABASE_URL`, `RATE_LIMIT_BACKEND`, `REDIS_URL`, and `TRUST_PROXY_HOPS` (`1` on Render).
+- **Security Tests (`tests/test_timetrack.py`)**:
+  - Added 2 new test methods covering unauthorized community actions (`401`), duplicate votes (`409`), invalid/duplicate/self reports, 5-user auto-hide threshold, owner-only delete (`404`), invalid category (`400`), `429` + `Retry-After`, SQLi resistance, and FK cascade deletion (`12/12 OK`).
+
 ## Remaining / Future Work (External Requirements)
 - Connect an authorized CRIS/IRCTC/partner API for live GPS status, real-time PNR, seat availability, and fares (no paid calls made without explicit approval).
 - Optional: Set `GEMINI_API_KEY` in `.env` for live Gemini 2.5 Flash responses.

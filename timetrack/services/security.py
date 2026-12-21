@@ -1,8 +1,11 @@
+import logging
 import re
 import time
 from collections import defaultdict, deque
 from functools import wraps
 from flask import current_app, jsonify, request, session
+
+logger = logging.getLogger(__name__)
 
 
 def login_required(func):
@@ -14,9 +17,91 @@ def login_required(func):
     return wrapper
 
 
-# Simple in-memory sliding-window rate limiter (suitable for single-process Flask/demo).
-# For multi-worker production, swap with Redis-backed Flask-Limiter.
+# Configurable sliding-window rate limiter.
+# Default backend: bounded in-memory deque map (zero external cost, ideal for local dev / single-worker beta).
+# Optional backend: Redis (set RATE_LIMIT_BACKEND=redis and REDIS_URL=redis://..., with safe memory fallback).
 _REQUEST_BUCKETS: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_MAX_BUCKETS = 10000
+_LAST_SWEEP = 0.0
+_REDIS_CLIENT = None
+_REDIS_INIT_ATTEMPTED = False
+
+
+def _get_client_ip() -> str:
+    """Resolve client IP safely without trusting spoofable leftmost X-Forwarded-For headers."""
+    hops = int(current_app.config.get('TRUST_PROXY_HOPS', 0) or 0)
+    if hops > 0:
+        xff = request.headers.get('X-Forwarded-For', '')
+        if xff:
+            parts = [p.strip() for p in xff.split(',') if p.strip()]
+            if parts:
+                idx = max(0, len(parts) - hops)
+                return parts[idx]
+    return request.remote_addr or 'local'
+
+
+def _get_redis_client():
+    global _REDIS_CLIENT, _REDIS_INIT_ATTEMPTED
+    backend = current_app.config.get('RATE_LIMIT_BACKEND', 'memory')
+    redis_url = current_app.config.get('REDIS_URL', '')
+    if backend != 'redis' or not redis_url:
+        return None
+    if _REDIS_INIT_ATTEMPTED:
+        return _REDIS_CLIENT
+    _REDIS_INIT_ATTEMPTED = True
+    try:
+        import redis  # optional dependency
+        client = redis.from_url(redis_url, socket_connect_timeout=2, socket_timeout=2)
+        client.ping()
+        _REDIS_CLIENT = client
+        logger.info('Rate limiter connected to Redis backend.')
+    except Exception as exc:
+        logger.warning('Redis rate limiter unavailable (%s); falling back to in-memory limiter.', exc)
+        _REDIS_CLIENT = None
+    return _REDIS_CLIENT
+
+
+def _evict_stale_buckets(now: float, max_age: float = 600.0):
+    global _LAST_SWEEP
+    if now - _LAST_SWEEP < 60.0 and len(_REQUEST_BUCKETS) < _MAX_BUCKETS:
+        return
+    _LAST_SWEEP = now
+    cutoff = now - max_age
+    stale_keys = [k for k, q in _REQUEST_BUCKETS.items() if not q or q[-1] < cutoff]
+    for k in stale_keys:
+        _REQUEST_BUCKETS.pop(k, None)
+    if len(_REQUEST_BUCKETS) >= _MAX_BUCKETS:
+        # Hard cap protection against memory exhaustion under IP churn
+        for k in list(_REQUEST_BUCKETS.keys())[: len(_REQUEST_BUCKETS) // 4]:
+            _REQUEST_BUCKETS.pop(k, None)
+
+
+def _check_memory_limit(key: tuple[str, str], max_requests: int, window_seconds: int) -> tuple[bool, int]:
+    now = time.monotonic()
+    _evict_stale_buckets(now)
+    q = _REQUEST_BUCKETS[key]
+    cutoff = now - window_seconds
+    while q and q[0] < cutoff:
+        q.popleft()
+    if len(q) >= max_requests:
+        retry_after = max(1, int(window_seconds - (now - q[0])))
+        return False, retry_after
+    q.append(now)
+    return True, 0
+
+
+def _check_redis_limit(client, key: str, max_requests: int, window_seconds: int) -> tuple[bool, int]:
+    now_ms = int(time.time() * 1000)
+    window_ms = window_seconds * 1000
+    pipe = client.pipeline()
+    pipe.zremrangebyscore(key, 0, now_ms - window_ms)
+    pipe.zcard(key)
+    pipe.zadd(key, {f'{now_ms}-{id(pipe)}': now_ms})
+    pipe.expire(key, window_seconds + 5)
+    _, current_count, _, _ = pipe.execute()
+    if current_count >= max_requests:
+        return False, window_seconds
+    return True, 0
 
 
 def rate_limit(bucket_name: str, max_requests: int = 20, window_seconds: int = 60):
@@ -25,23 +110,44 @@ def rate_limit(bucket_name: str, max_requests: int = 20, window_seconds: int = 6
         def wrapper(*args, **kwargs):
             if not current_app.config.get('RATE_LIMIT_ENABLED', True):
                 return func(*args, **kwargs)
-            client_ip = request.headers.get('X-Forwarded-For', request.remote_addr or 'local').split(',')[0].strip()
-            key = (bucket_name, client_ip)
-            now = time.monotonic()
-            q = _REQUEST_BUCKETS[key]
-            cutoff = now - window_seconds
-            while q and q[0] < cutoff:
-                q.popleft()
-            if len(q) >= max_requests:
-                return jsonify(error='Too many requests. Please wait a moment and try again.'), 429
-            q.append(now)
+            client_ip = _get_client_ip()
+            redis_client = _get_redis_client()
+            if redis_client is not None:
+                try:
+                    allowed, retry_after = _check_redis_limit(
+                        redis_client, f'ttr:rl:{bucket_name}:{client_ip}', max_requests, window_seconds
+                    )
+                except Exception:
+                    allowed, retry_after = _check_memory_limit((bucket_name, client_ip), max_requests, window_seconds)
+            else:
+                allowed, retry_after = _check_memory_limit((bucket_name, client_ip), max_requests, window_seconds)
+            if not allowed:
+                resp = jsonify(error='Too many requests. Please wait a moment and try again.')
+                resp.status_code = 429
+                resp.headers['Retry-After'] = str(retry_after)
+                return resp
             return func(*args, **kwargs)
         return wrapper
     return decorator
 
 
 def reset_rate_limits():
+    global _REDIS_CLIENT, _REDIS_INIT_ATTEMPTED
     _REQUEST_BUCKETS.clear()
+    _REDIS_CLIENT = None
+    _REDIS_INIT_ATTEMPTED = False
+
+
+def get_rate_limiter_status(config: dict) -> dict:
+    backend = config.get('RATE_LIMIT_BACKEND', 'memory')
+    has_redis_url = bool(config.get('REDIS_URL'))
+    return {
+        'enabled': bool(config.get('RATE_LIMIT_ENABLED', True)),
+        'configured_backend': backend,
+        'redis_url_configured': has_redis_url,
+        'active_backend': 'redis' if (backend == 'redis' and has_redis_url and _REDIS_CLIENT is not None) else 'memory',
+        'trust_proxy_hops': int(config.get('TRUST_PROXY_HOPS', 0) or 0),
+    }
 
 
 _EMAIL_RE = re.compile(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}')
