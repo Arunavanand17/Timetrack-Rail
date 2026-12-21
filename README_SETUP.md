@@ -1,94 +1,84 @@
-# TimeTrack Rail — Grand Finale Edition (FirstCommit '26 Hackathon)
+# TimeTrack Rail v2.0 — Setup & Deployment Guide
 
-🏆 **Grand Finale Submission (Round 3 Winner Edition)**  
-Team: **AvishkarX**  
-Evaluation Target: **Backward-Chained Deadline-First Indian Railways Train Discovery Engine**
+> **One Platform. Every Railway Journey.**
 
 ---
 
-## 🌟 Executive Summary & Problem Solved
-Traditional rail portals (IRCTC, NTES) operate strictly **forward from departure time**. When 23 million daily Indian Railways passengers travel for high-stakes commitments (UPSC & JEE examinations, job interviews, hospital appointments, connecting flights), departure time is irrelevant — **arriving on time with a safe buffer is everything**.
+## 1. Local Development Setup
 
-**TimeTrack Rail** revolutionizes rail discovery by searching **backwards from the traveller's hard venue arrival deadline**:
-1. User enters **Destination Venue Deadline** (e.g., 12:00 PM) + **Station-to-Venue Transit** (e.g., 45m cab) + **Commitment Persona Buffer**.
-2. **Automated Elimination**: Any train arriving too late to meet the commitment is rejected immediately.
-3. **Color-Coded Safety Margin**: Qualifying trains are classified as **Safe** (≥60m spare), **Tight** (30–59m), or **Risky** (0–29m).
-4. **Live Delay Stress-Test Simulator**: Interactive slider (0m → +90m) recalculates arrival times, buffers, and resilience against real-world Indian Railways delays in real time.
+### Prerequisites
+- Python **3.10+** (tested on Python 3.14.10)
+- `pip`
 
----
+### Quick Start (Windows / macOS / Linux)
 
-## 🚀 Round 3 Grand Finale Feature Innovations
+```bash
+# 1. Create and activate a virtual environment
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
 
-### 1. ⚡ Live Delay Stress-Test Simulator (0 min → +90 min)
-* Answers the **#1 judge and commuter concern: "What if the train is delayed by Indian Railways?"**
-* Moving the slider dynamically recomputes every train's destination arrival, venue arrival, remaining spare buffer minutes, and flips cards from **Safe** ➔ **Tight** ➔ **Risky** ➔ **MISSED DEADLINE** instantaneously on the frontend without server re-fetching.
+# 2. Install dependencies
+pip install -r requirements.txt
 
-### 2. 🎯 Smart Persona Presets with Mandatory Reporting Buffers
-* **🚆 Standard Transfer (+0m)**: Everyday commuting & casual travel.
-* **🎓 Exam Centre (+30m)**: Protects against mandatory biometric registration and strict gate closures (e.g., UPSC, JEE, NEET).
-* **💼 Job Interview (+20m)**: Protects against corporate security screening, visitor badges, and tower elevator queues.
-* **🏥 Hospital OPD (+25m)**: Protects against OPD counter registration, token queues, and triage.
+# 3. Configure environment variables (optional for local mode)
+copy .env.example .env      # Windows
+# cp .env.example .env      # macOS / Linux
 
-### 3. 📊 Visual Buffer Timeline Bar on Every Card
-* High-contrast segmented timeline depicting:
-  * **[Train Ride Duration]** (Blue)
-  * **[Last-Mile + Persona Buffer]** (Purple)
-  * **[Spare Margin Buffer]** (Green / Amber / Orange / Red)
-  relative to the **[Hard Venue Deadline]**.
+# 4. Run the application
+python app.py
+```
 
-### 4. 🚄 10+ Major Corridors, Intermediate Stop Matching & Day-of-Week Validation
-* **Corridors Covered**:
-  * Pune Jn ↔ Mumbai CSMT (Sinhagad, Deccan Queen, Deccan Exp, Intercity SF)
-  * New Delhi ↔ Kanpur Central (Vande Bharat, Shatabdi)
-  * Kota Jn ↔ New Delhi (**JEE/NEET Aspirant Corridor**: Tejas Rajdhani, Jan Shatabdi)
-  * KSR Bengaluru ↔ MGR Chennai Central (Shatabdi, Lalbagh SF)
-  * Patna Jn ↔ New Delhi (**Overnight Expresses**: Tejas Rajdhani, Sampoorna Kranti)
-  * Ahmedabad Jn ↔ Mumbai Central (Gandhinagar Vande Bharat, Shatabdi)
-  * Jaipur Jn ↔ New Delhi (Ajmer Shatabdi, Double Decker)
-  * Howrah Jn ↔ Bhubaneswar (Puri Vande Bharat, Jan Shatabdi)
-  * Secunderabad Jn ↔ Vijayawada Jn (Vande Bharat)
-* **Intermediate Stop Routing**: Searches from intermediate stations (e.g., *Pune to Dadar*, *Vadodara to Mumbai Central*, *Kharagpur to Bhubaneswar*) match schedules accurately.
-* **Day-of-Week Validation**: Automatically validates weekday running schedules and filters trains that don't operate on the passenger's travel date.
+On Windows, you can also double-click `run_app.bat`.
 
-### 5. 📅 1-Click Google Calendar & WhatsApp / Family Share Plan
-* **Add to Calendar**: Generates one-click Google Calendar events pre-populated with train numbers, station boarding/alighting times, hard venue deadline, and spare buffer minutes.
-* **Share Buffer Plan**: Formats an easy-to-read WhatsApp/SMS journey summary with emojis and safety badges to share with family or colleagues.
-
-### 6. ✨ Google Gemini AI Journey Intelligence
-* Synthesizes personalized, plain-English travel recommendations using Google Gemini 2.5 Flash, backed by an offline heuristic fallback engine when API keys are absent.
+Open **http://127.0.0.1:5002** in your browser.
 
 ---
 
-## 🛠️ Tech Stack & Architecture
-* **Frontend**: Pure HTML5, Modern CSS Variables (Light & Dark Theme), Vanilla ES6+ JavaScript (zero external bloated dependencies).
-* **Backend**: Python 3 / Flask microframework with SQLite database and persistent session auth.
-* **AI Engine**: Google GenAI SDK (`gemini-2.5-flash`) with structured prompts & deterministic domain fallback.
+## 2. Environment Variables
+
+All configuration is environment-driven via `.env` (never commit `.env`):
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `SECRET_KEY` | Ephemeral random (local) | **Required in production** for persistent sessions |
+| `COOKIE_SECURE` | `0` | Set to `1` in HTTPS production deployments |
+| `ALLOWED_ORIGINS` | *(empty — same-origin)* | Comma-separated origins allowed for CORS/CSRF |
+| `DATABASE_PATH` | `timetrack_rail.db` (`/tmp/timetrack_rail.db` on Vercel) | SQLite database file path |
+| `GEMINI_API_KEY` | *(empty)* | Google Gemini API key for live AI responses |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID |
+| `RATE_LIMIT_ENABLED` | `1` | Toggle in-memory rate limiting |
+| `RAILWAY_PROVIDER` | `local` | Railway data provider adapter (`local` scheduled/demo) |
+| `RAILWAY_API_KEY` | *(empty)* | Future authorized railway partner API key |
+| `RAILWAY_API_BASE_URL` | *(empty)* | Future authorized railway partner base URL |
+| `ADAPTION_API_KEY` | *(empty)* | Optional inactive seam for Adaption Labs |
+| `ADAPTION_MODEL` | *(empty)* | Optional inactive seam for Adaption Labs |
 
 ---
 
-## 💻 Run Locally
+## 3. Running Automated Tests
 
-1. Clone repository:
-   ```bash
-   git clone https://github.com/Arunavanand17/Timetrack-Rail.git
-   cd Timetrack-Rail
-   ```
-2. (Optional) Copy `.env.example` to `.env` and add your `GEMINI_API_KEY`:
-   ```bash
-   copy .env.example .env
-   ```
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Run server:
-   ```bash
-   python app.py
-   # Or double-click run_app.bat on Windows
-   ```
-5. Open browser at `http://127.0.0.1:5002`.
+```bash
+python -m unittest discover -s tests -v
+```
+
+Expected result: **10/10 tests passing** (`OK`).
 
 ---
 
-## 👥 AvishkarX Team
-Developed for **FirstCommit '26 Hackathon (Round 3 Grand Finale)**.
+## 4. Deployment Notes
+
+### Render (`render.yaml`)
+- Uses `gunicorn app:app --workers 2 --threads 4 --timeout 60`
+- Health check endpoint: `/api/health`
+- Sets `COOKIE_SECURE=1` and generates `SECRET_KEY` automatically.
+- **Note on persistence:** Free Render instances use ephemeral storage (`/tmp/timetrack_rail.db`). For persistent user data in public production, attach a persistent disk or migrate to managed PostgreSQL.
+
+### Vercel (`vercel.json`)
+- Routes all requests through `@vercel/python` to `app.py`.
+- **Important:** Vercel serverless functions use ephemeral `/tmp` storage. Treat Vercel deployments as **demo/stateless** unless backed by an external database.
+
+### Multi-Worker Rate Limiting
+- The built-in sliding-window rate limiter is in-memory per process. For multi-worker production, swap `_REQUEST_BUCKETS` in `timetrack/services/security.py` with Redis-backed `Flask-Limiter`.
