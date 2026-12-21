@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>RailGram — One Platform. Every Railway Journey.</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f38'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='28' fill='%23ffffff'%3ERG%3C/text%3E%3C/svg%3E"/>
+  <meta name="description" content="India's all-in-one intelligent railway companion with backward-chained deadline-first train discovery, smart search, delay stress-testing, station intelligence, and AI travel assistance."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/app.css"/>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand" onclick="navigate('home')">
+        <div class="brand-mark">RG</div>
+        <div class="brand-text">
+          <strong>RailGram</strong>
+          <small>Every Railway Journey</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">Plan</div>
+        <button class="nav-item active" data-view="home" onclick="navigate('home')"><span class="nav-icon">⌂</span>Home</button>
+        <button class="nav-item" data-view="search" onclick="navigate('search')"><span class="nav-icon">⌕</span>Smart Train Search</button>
+        <button class="nav-item" data-view="planner" onclick="navigate('planner')"><span class="nav-icon">◎</span>Deadline Planner<span class="nav-badge">USP</span></button>
+        <button class="nav-item" data-view="delay" onclick="navigate('delay')"><span class="nav-icon">⚡</span>Delay Intelligence</button>
+
+        <div class="nav-group-label">Track &amp; Explore</div>
+        <button class="nav-item" data-view="status" onclick="navigate('status')"><span class="nav-icon">◉</span>Live Train Status</button>
+        <button class="nav-item" data-view="pnr" onclick="navigate('pnr')"><span class="nav-icon">▤</span>PNR Assistant</button>
+        <button class="nav-item" data-view="stations" onclick="navigate('stations')"><span class="nav-icon">⌖</span>Station Intelligence</button>
+        <button class="nav-item" data-view="assistant" onclick="navigate('assistant')"><span class="nav-icon">✦</span>AI Travel Assistant</button>
+
+        <div class="nav-group-label">Manage &amp; Connect</div>
+        <button class="nav-item" data-view="journeys" onclick="navigate('journeys')"><span class="nav-icon">☰</span>My Journeys</button>
+        <button class="nav-item" data-view="budget" onclick="navigate('budget')"><span class="nav-icon">₹</span>Travel Budget</button>
+        <button class="nav-item" data-view="groups" onclick="navigate('groups')"><span class="nav-icon">⊕</span>Group Travel</button>
+        <button class="nav-item" data-view="community" onclick="navigate('community')"><span class="nav-icon">◫</span>Travel Community</button>
+        <button class="nav-item" data-view="profile" onclick="navigate('profile')"><span class="nav-icon">⚙</span>Profile &amp; Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="user-chip" onclick="navigate('profile')">
+          <div class="user-avatar" id="sidebarAvatar">G</div>
+          <div class="user-meta">
+            <strong id="sidebarUserName">Guest Passenger</strong>
+            <span id="sidebarUserSub">Sign in to sync journeys</span>
+          </div>
+        </button>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleSidebar(false)"></div>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" type="button" aria-label="Open menu" onclick="toggleSidebar(true)">☰</button>
+          <h1 class="topbar-title" id="topbarTitle">RailGram</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="trust-pill trust-scheduled hide-mobile" id="globalDataBadge">Scheduled Timetable Mode</span>
+          <button class="btn-icon" type="button" id="themeToggle" title="Toggle theme" aria-label="Toggle light/dark theme">☾</button>
+          <button class="btn btn-primary btn-sm hide-mobile" type="button" onclick="navigate('planner')">Deadline Planner</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+
+        <!-- 1. HOME -->
+        <section class="view-section active" id="view-home">
+          <div class="hero-banner">
+            <span class="hero-eyebrow">One Platform. Every Railway Journey.</span>
+            <h1>Arrive before it matters with India’s intelligent railway companion.</h1>
+            <p>Search trains normally or plan backwards from your exam, interview, flight, or hospital deadline — complete with reporting buffers, delay stress-testing, station guides, and AI journey help.</p>
+            <div class="flex-row">
+              <button class="btn btn-primary btn-lg" onclick="navigate('planner')">Plan by Deadline →</button>
+              <button class="btn btn-outline btn-lg" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.3)" onclick="navigate('search')">Smart Train Search</button>
+            </div>
+
+            <form class="hero-quick-card" id="homeQuickForm">
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label>From Station</label>
+                  <div class="station-wrap">
+                    <input id="homeSource" placeholder="e.g. Pune Jn (PUNE)" autocomplete="off" required/>
+                    <div class="station-list" id="homeSource-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>To Station</label>
+                  <div class="station-wrap">
+                    <input id="homeDest" placeholder="e.g. Mumbai CSMT (CSMT)" autocomplete="off" required/>
+                    <div class="station-list" id="homeDest-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Travel Date</label>
+                  <input id="homeDate" type="date" required/>
+                </div>
+              </div>
+              <div class="flex-row between mt-2">
+                <span class="trust-pill trust-scheduled">31 scheduled trains · 9 corridors · 47 stations</span>
+                <div class="flex-row">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="quickGoDeadline()">Use Deadline Planner</button>
+                  <button type="submit" class="btn btn-primary btn-sm">Search Trains →</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="grid-4 mt-3">
+            <div class="feature-card" onclick="navigate('planner')">
+              <div class="feature-icon">◎</div>
+              <h4>Deadline-First Planner</h4>
+              <p>Work backwards from your venue arrival deadline with persona buffers and delay tolerance.</p>
+            </div>
+            <div class="feature-card" onclick="navigate('search')">
+              <div class="feature-icon">⌕</div>
+              <h4>Smart Train Search</h4>
+              <p>Compare scheduled trains by duration, stops, class, train type, and departure window.</p>
+            </div>
+            <div class="feature-card" onclick="navigate('delay')">
+              <div class="feature-icon">⚡</div>
+              <h4>Delay Intelligence</h4>
+              <p>Stress-test how +15m to +120m delays flip trains from Safe to Tight, Risky, or Missed.</p>
+            </div>
+            <div class="feature-card" onclick="navigate('assistant')">
+              <div class="feature-icon">✦</div>
+              <h4>AI Travel Assistant</h4>
+              <p>Ask Gemini 2.5 Flash for buffer advice, route comparisons, and high-stakes checklists.</p>
+            </div>
+          </div>
+
+          <div class="grid-2 mt-3">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">How RailGram Works</h3>
+                  <p class="card-sub">Built to remove arrival guesswork on high-stakes journeys</p>
+                </div>
+              </div>
+              <div class="list-item"><div><strong>1. Set your hard deadline</strong><div class="card-sub">Choose your exam, interview, hospital, flight, meeting, or personal travel target.</div></div></div>
+              <div class="list-item"><div><strong>2. Add last-mile &amp; reporting buffer</strong><div class="card-sub">Automatically adds cab/metro transit plus mandatory gate or check-in buffer.</div></div></div>
+              <div class="list-item"><div><strong>3. Stress-test delays before booking</strong><div class="card-sub">See exact spare buffer minutes and filter out trains that arrive too late.</div></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Data Transparency First</h3>
+                  <p class="card-sub">Every screen labels whether data is live, scheduled, estimated, or demo</p>
+                </div>
+              </div>
+              <div class="flex-row mb-2">
+                <span class="trust-pill trust-scheduled">Scheduled</span>
+                <span class="trust-pill trust-demo">Demo / Simulated</span>
+                <span class="trust-pill trust-unavailable">Live Unavailable</span>
+              </div>
+              <p class="card-sub" style="font-size:13.5px;line-height:1.6;">
+                RailGram never fabricates real-time GPS positions, PNR results, ticket fares, or platform assignments.
+                Timetable searches use our curated reference schedule (verify on IRCTC/NTES before travel). Live status &amp; PNR screens run in labelled Demo Mode until an authorized partner API is configured.
+              </p>
+              <div class="flex-row mt-2">
+                <button class="btn btn-soft btn-sm" onclick="navigate('stations')">Explore Stations</button>
+                <button class="btn btn-outline btn-sm" onclick="navigate('profile')">Provider Status</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SMART TRAIN SEARCH -->
+        <section class="view-section" id="view-search">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Smart Train Search</h2>
+                <p class="card-sub">Compare scheduled trains between stations with filters and sorting.</p>
+              </div>
+              <span class="trust-pill trust-scheduled">Scheduled Timetable</span>
+            </div>
+            <form id="smartSearchForm">
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label>From Station</label>
+                  <div class="station-wrap">
+                    <input id="smartSource" placeholder="e.g. Pune Jn (PUNE)" autocomplete="off" required/>
+                    <div class="station-list" id="smartSource-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>To Station</label>
+                  <div class="station-wrap">
+                    <input id="smartDest" placeholder="e.g. Mumbai CSMT (CSMT)" autocomplete="off" required/>
+                    <div class="station-list" id="smartDest-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Travel Date</label>
+                  <input id="smartDate" type="date" required/>
+                </div>
+                <div class="field">
+                  <label>Class Preference</label>
+                  <select id="smartClass">
+                    <option value="">All Classes</option>
+                    <option value="CC">Chair Car (CC)</option>
+                    <option value="EC">Executive Chair Car (EC)</option>
+                    <option value="2S">Second Sitting (2S)</option>
+                    <option value="1A">First AC (1A)</option>
+                    <option value="2A">AC 2 Tier (2A)</option>
+                    <option value="3A">AC 3 Tier (3A)</option>
+                    <option value="SL">Sleeper (SL)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Train Type</label>
+                  <select id="smartType">
+                    <option value="">All Types</option>
+                    <option value="Vande Bharat">Vande Bharat</option>
+                    <option value="Rajdhani">Rajdhani</option>
+                    <option value="Shatabdi">Shatabdi</option>
+                    <option value="Jan Shatabdi">Jan Shatabdi</option>
+                    <option value="Double Decker">Double Decker</option>
+                    <option value="Superfast">Superfast</option>
+                    <option value="Express">Express</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Departure Window</label>
+                  <select id="smartWindow">
+                    <option value="">Any Time</option>
+                    <option value="early_morning">Early Morning (00–06)</option>
+                    <option value="morning">Morning (06–12)</option>
+                    <option value="afternoon">Afternoon (12–18)</option>
+                    <option value="evening">Evening / Night (18–24)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Max Intermediate Stops</label>
+                  <select id="smartMaxStops">
+                    <option value="all">Any Stops</option>
+                    <option value="0">Non-stop (0)</option>
+                    <option value="2">Up to 2 stops</option>
+                    <option value="4">Up to 4 stops</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Passengers (for planning)</label>
+                  <input id="smartPassengers" type="number" min="1" max="6" value="1"/>
+                </div>
+                <div class="field">
+                  <label>Sort By</label>
+                  <select id="smartSort">
+                    <option value="departure">Departure Time</option>
+                    <option value="arrival">Arrival Time</option>
+                    <option value="duration">Journey Duration (Fastest)</option>
+                    <option value="stops">Fewest Stops</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex-row mt-2">
+                <button class="btn btn-primary" type="submit">Search Scheduled Trains →</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="swapInputs('smartSource','smartDest')">⇄ Swap</button>
+                <button class="btn btn-soft btn-sm" type="button" onclick="loadSmartDemo()">Try Pune → CSMT</button>
+              </div>
+            </form>
+          </div>
+          <div id="smartResults" class="mt-2"></div>
+        </section>
+
+        <!-- 3. DEADLINE-FIRST JOURNEY PLANNER (SIGNATURE USP) -->
+        <section class="view-section" id="view-planner">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Deadline-First Journey Planner</h2>
+                <p class="card-sub">When must you reach your destination venue? We calculate backwards and eliminate late trains.</p>
+              </div>
+              <span class="trust-pill trust-scheduled">Scheduled + Estimated Buffer</span>
+            </div>
+
+            <div class="mb-2">
+              <div style="font-size:11.5px;font-weight:700;color:var(--ink-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">Quick Route Examples</div>
+              <div class="chip-row">
+                <button type="button" class="chip" onclick="applyPlannerPreset('Pune Jn (PUNE)','Mumbai CSMT (CSMT)','12:00',45,'standard','Interview Office')">Pune → CSMT (12 PM)</button>
+                <button type="button" class="chip" onclick="applyPlannerPreset('Kota Jn (KOTA)','New Delhi (NDLS)','10:00',25,'exam','Exam Centre')">Kota → Delhi (JEE Exam)</button>
+                <button type="button" class="chip" onclick="applyPlannerPreset('Patna Jn (PNBE)','New Delhi (NDLS)','09:00',60,'interview','Corporate Tower')">Patna → Delhi (Overnight)</button>
+                <button type="button" class="chip" onclick="applyPlannerPreset('KSR Bengaluru (SBC)','MGR Chennai Central (MAS)','13:00',45,'hospital','Hospital OPD')">Bengaluru → Chennai</button>
+                <button type="button" class="chip" onclick="applyPlannerPreset('Mumbai Central (MMCT)','Ahmedabad Jn (ADI)','13:00',30,'flight','SVP Airport')">Mumbai → Ahmedabad (Flight)</button>
+              </div>
+            </div>
+
+            <form id="plannerForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label>Starting Station</label>
+                  <div class="station-wrap">
+                    <input id="source" placeholder="e.g. Pune Jn (PUNE)" autocomplete="off" required/>
+                    <div class="station-list" id="source-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Destination Station</label>
+                  <div class="station-wrap">
+                    <input id="destination" placeholder="e.g. Mumbai CSMT (CSMT)" autocomplete="off" required/>
+                    <div class="station-list" id="destination-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Destination Venue (Optional)</label>
+                  <input id="venueName" placeholder="e.g. UPSC Exam Centre, Fort / BKC"/>
+                </div>
+                <div class="field">
+                  <label>Target Arrival Date</label>
+                  <input id="journey_date" type="date" required/>
+                </div>
+                <div class="field">
+                  <label>Required Venue Deadline (Arrive By)</label>
+                  <input id="deadline" type="hidden" value="12:00"/>
+                  <div class="time-controls">
+                    <select id="hour12" aria-label="Deadline Hour">
+                      <option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4">04</option>
+                      <option value="5">05</option><option value="6">06</option><option value="7">07</option><option value="8">08</option>
+                      <option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option>
+                    </select>
+                    <select id="minute12" aria-label="Deadline Minute">
+                      <option value="00" selected>00</option><option value="05">05</option><option value="10">10</option><option value="15">15</option>
+                      <option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="35">35</option>
+                      <option value="40">40</option><option value="45">45</option><option value="50">50</option><option value="55">55</option>
+                    </select>
+                    <select id="ampm" aria-label="AM or PM">
+                      <option value="AM">AM</option><option value="PM" selected>PM</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Station-to-Venue Travel Time (mins)</label>
+                  <input id="venueTravelInput" type="number" min="0" max="360" value="45" required/>
+                </div>
+              </div>
+
+              <div class="field mt-2">
+                <div class="flex-row between mb-1">
+                  <label style="margin:0">Journey Purpose &amp; Mandatory Reporting Buffer</label>
+                  <span class="trust-pill trust-safe" id="personaBufferNote">Applied: +0m</span>
+                </div>
+                <div class="chip-row" id="personaPills">
+                  <button type="button" class="chip active" data-persona="standard" onclick="selectPersona('standard',this)">Personal (+0m)</button>
+                  <button type="button" class="chip" data-persona="exam" onclick="selectPersona('exam',this)">Exam (+30m)</button>
+                  <button type="button" class="chip" data-persona="interview" onclick="selectPersona('interview',this)">Job Interview (+20m)</button>
+                  <button type="button" class="chip" data-persona="hospital" onclick="selectPersona('hospital',this)">Hospital (+25m)</button>
+                  <button type="button" class="chip" data-persona="flight" onclick="selectPersona('flight',this)">Flight (+60m)</button>
+                  <button type="button" class="chip" data-persona="meeting" onclick="selectPersona('meeting',this)">Meeting (+15m)</button>
+                </div>
+                <input type="hidden" id="selectedPersona" value="standard"/>
+              </div>
+
+              <div class="flex-row mt-2">
+                <button class="btn btn-primary" type="submit" id="searchSubmitBtn">Find Trains Before Deadline →</button>
+                <button class="btn btn-outline btn-sm" type="button" onclick="swapInputs('source','destination')">⇄ Swap Stations</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="planResultsContainer" class="mt-2"></div>
+        </section>
+
+        <!-- 4. LIVE TRAIN STATUS -->
+        <section class="view-section" id="view-status">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Live Train Status</h2>
+                <p class="card-sub">Search by train number or train name to inspect route progress and stop schedule.</p>
+              </div>
+              <span class="trust-pill trust-demo">Demo / Scheduled Mode</span>
+            </div>
+            <div class="notice notice-warn mb-2">
+              <span>⚠</span>
+              <div><strong>Live GPS Not Configured:</strong> Official live running status requires an authorized CRIS/NTES partner API. Below you can view accurate scheduled route timetables with clear status labelling.</div>
+            </div>
+            <form id="liveStatusForm" class="flex-row">
+              <div class="field" style="flex:1;min-width:220px">
+                <label>Train Number or Name</label>
+                <input id="trainNumber" placeholder="e.g. 12124, 11010, Vande Bharat, Rajdhani"/>
+              </div>
+              <button class="btn btn-primary" type="submit" style="margin-top:22px">Check Status →</button>
+            </form>
+            <div class="chip-row mt-2">
+              <button class="chip" type="button" onclick="$('trainNumber').value='12124';trackTrain()">12124 Deccan Queen</button>
+              <button class="chip" type="button" onclick="$('trainNumber').value='22436';trackTrain()">22436 Vande Bharat</button>
+              <button class="chip" type="button" onclick="$('trainNumber').value='12951';trackTrain()">12951 Tejas Rajdhani</button>
+              <button class="chip" type="button" onclick="$('trainNumber').value='12008';trackTrain()">12008 Shatabdi</button>
+            </div>
+          </div>
+          <div id="statusResultCard" class="mt-2"></div>
+        </section>
+
+        <!-- 5. PNR ASSISTANT -->
+        <section class="view-section" id="view-pnr">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">PNR Assistant</h2>
+                <p class="card-sub">Preview PNR details, understand ticket status, and organize journeys securely.</p>
+              </div>
+              <span class="trust-pill trust-demo">Demo Mode</span>
+            </div>
+            <div class="notice notice-warn mb-2">
+              <span>⚠</span>
+              <div><strong>No Live PNR Provider Connected:</strong> Never rely on demo data for real travel. Try sample PNRs <code>1234567890</code> or <code>9876543210</code> to explore the screen safely.</div>
+            </div>
+            <form id="pnrForm" class="flex-row">
+              <div class="field" style="flex:1;min-width:220px">
+                <label>10-Digit PNR Number</label>
+                <input id="pnrInput" inputmode="numeric" maxlength="10" placeholder="Enter 10-digit PNR"/>
+              </div>
+              <button class="btn btn-primary" type="submit" style="margin-top:22px">Check PNR →</button>
+            </form>
+            <div class="chip-row mt-2">
+              <button class="chip" type="button" onclick="$('pnrInput').value='1234567890';checkPNR()">Demo CNF: 1234567890</button>
+              <button class="chip" type="button" onclick="$('pnrInput').value='9876543210';checkPNR()">Demo RAC: 9876543210</button>
+            </div>
+          </div>
+          <div id="pnrResultCard" class="mt-2"></div>
+        </section>
+
+        <!-- 6. STATION INTELLIGENCE -->
+        <section class="view-section" id="view-stations">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Station Intelligence</h2>
+                <p class="card-sub">Search Indian Railways stations for facilities, transport connections, accessibility, and halting trains.</p>
+              </div>
+              <span class="trust-pill trust-scheduled">Indicative Static Guide</span>
+            </div>
+            <div class="field">
+              <label>Search Station by Name, Code, City, or State</label>
+              <input id="stationSearchInput" placeholder="e.g. NDLS, Pune, Howrah, Kota, Katpadi..." oninput="loadStationsList(this.value)"/>
+            </div>
+          </div>
+          <div class="grid-2 mt-2">
+            <div class="card" id="stationsListWrap" style="max-height:560px;overflow-y:auto;"></div>
+            <div class="card" id="stationDetailWrap">
+              <div class="empty-state"><strong>Select a station</strong>Click any station on the left to view facilities, transport links, emergency helplines, and scheduled trains.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. AI TRAVEL ASSISTANT -->
+        <section class="view-section" id="view-assistant">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">AI Travel Assistant</h2>
+                <p class="card-sub">Context-aware journey intelligence powered by Gemini 2.5 Flash (with offline fallback).</p>
+              </div>
+              <span class="trust-pill trust-scheduled" id="aiModeBadge">Checking AI status...</span>
+            </div>
+            <div class="chip-row">
+              <button class="chip" type="button" onclick="askAiQuick('What buffer should I keep for a morning exam journey?')">Exam safety buffer</button>
+              <button class="chip" type="button" onclick="askAiQuick('Compare Pune to CSMT morning trains for a 12 PM interview.')">Compare Pune → CSMT</button>
+              <button class="chip" type="button" onclick="askAiQuick('Give me a travel checklist for a high-stakes train journey.')">Travel checklist</button>
+              <button class="chip" type="button" onclick="askAiQuick('Can you tell me my live PNR or platform number?')">Live data limits</button>
+            </div>
+            <div class="ai-chat" id="aiChat" aria-live="polite">
+              <div class="ai-bubble ai-bot">Hello! I’m your RailGram AI Assistant. Ask me about deadline buffers, delay scenarios, train comparisons, station exits, or travel checklists. When you run a Deadline Planner search, I automatically use that route as context.</div>
+            </div>
+            <form id="aiForm" class="flex-row">
+              <div class="field" style="flex:1;min-width:200px">
+                <input id="aiQuestion" maxlength="1500" placeholder="Ask about your journey, delays, buffers, or station tips..." autocomplete="off" required/>
+              </div>
+              <button class="btn btn-primary" type="submit" id="aiSend">Send →</button>
+            </form>
+            <p class="card-sub mt-1" style="font-size:12px">AI runs strictly on the backend — API keys are never exposed. Live GPS, PNR, and platform numbers are never fabricated.</p>
+          </div>
+        </section>
+
+        <!-- 8. MY JOURNEYS & DASHBOARD -->
+        <section class="view-section" id="view-journeys">
+          <div class="grid-4 mb-2" id="journeyKpis">
+            <div class="stat-card"><small>Saved Journeys</small><strong id="kpiJourneys">0</strong></div>
+            <div class="stat-card"><small>Upcoming / Planned</small><strong id="kpiUpcoming">0</strong></div>
+            <div class="stat-card"><small>Saved Searches</small><strong id="kpiSearches">0</strong></div>
+            <div class="stat-card"><small>Unread Reminders</small><strong id="kpiNotifs">0</strong></div>
+          </div>
+
+          <div class="card">
+            <div class="subtabs">
+              <button class="subtab active" data-jtab="saved" onclick="switchJourneyTab('saved')">Saved Journeys</button>
+              <button class="subtab" data-jtab="searches" onclick="switchJourneyTab('searches')">Search History</button>
+              <button class="subtab" data-jtab="bookings" onclick="switchJourneyTab('bookings')">Demo Bookings</button>
+              <button class="subtab" data-jtab="notifs" onclick="switchJourneyTab('notifs')">Reminders</button>
+            </div>
+
+            <div id="jtab-saved">
+              <div class="flex-row between mb-2">
+                <div class="chip-row">
+                  <button class="chip active" onclick="filterJourneys('',this)">All</button>
+                  <button class="chip" onclick="filterJourneys('Planned',this)">Planned</button>
+                  <button class="chip" onclick="filterJourneys('Upcoming',this)">Upcoming</button>
+                  <button class="chip" onclick="filterJourneys('In Progress',this)">In Progress</button>
+                  <button class="chip" onclick="filterJourneys('Completed',this)">Completed</button>
+                  <button class="chip" onclick="filterJourneys('Cancelled',this)">Cancelled</button>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="toggleAddJourneyForm()">+ Add Journey</button>
+              </div>
+              <form id="addJourneyForm" class="card mb-2" style="background:var(--surface-alt)" hidden>
+                <div class="form-grid form-grid-3">
+                  <div class="field"><label>Title</label><input id="jTitle" placeholder="e.g. UPSC Prelims Mumbai"/></div>
+                  <div class="field"><label>From</label><input id="jSource" required placeholder="Pune Jn (PUNE)"/></div>
+                  <div class="field"><label>To</label><input id="jDest" required placeholder="Mumbai CSMT (CSMT)"/></div>
+                  <div class="field"><label>Date</label><input id="jDate" type="date" required/></div>
+                  <div class="field"><label>Deadline (optional)</label><input id="jDeadline" type="time"/></div>
+                  <div class="field"><label>Train Number (optional)</label><input id="jTrainNum" placeholder="11010"/></div>
+                  <div class="field span-2"><label>Notes</label><input id="jNotes" placeholder="Admit card, exit gate, cab notes..."/></div>
+                  <div class="field"><label>Status</label><select id="jStatus"><option>Planned</option><option>Upcoming</option><option>In Progress</option><option>Completed</option><option>Cancelled</option></select></div>
+                </div>
+                <div class="flex-row mt-2"><button class="btn btn-primary btn-sm" type="submit">Save Journey</button><button class="btn btn-outline btn-sm" type="button" onclick="toggleAddJourneyForm(false)">Cancel</button></div>
+              </form>
+              <div id="savedJourneysList"></div>
+            </div>
+
+            <div id="jtab-searches" hidden>
+              <div id="searchHistoryList"></div>
+            </div>
+
+            <div id="jtab-bookings" hidden>
+              <div class="notice notice-warn mb-2"><span>⚠</span><div><strong>Demo Bookings Only:</strong> These records are simulations saved locally and are not valid Indian Railways tickets.</div></div>
+              <form id="demoBookingForm" class="mb-2">
+                <div class="form-grid form-grid-3">
+                  <div class="field"><label>From</label><input id="bookFrom" required placeholder="Pune Jn (PUNE)"/></div>
+                  <div class="field"><label>To</label><input id="bookTo" required placeholder="Mumbai CSMT (CSMT)"/></div>
+                  <div class="field"><label>Date</label><input id="bookDate" type="date" required/></div>
+                  <div class="field"><label>Train Number</label><input id="bookTrain" required placeholder="12124"/></div>
+                  <div class="field"><label>Class</label><select id="bookClass"><option>CC</option><option>2S</option><option>EC</option><option>3A</option><option>2A</option><option>1A</option><option>SL</option></select></div>
+                  <div class="field"><label>Passenger Name</label><input id="bookName" required placeholder="Full Name"/></div>
+                  <div class="field"><label>Age</label><input id="bookAge" type="number" min="1" max="120" value="23" required/></div>
+                  <div class="field"><label>Gender</label><select id="bookGender"><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+                </div>
+                <button class="btn btn-primary btn-sm mt-2" type="submit">Save Demo Booking</button>
+              </form>
+              <div id="demoBookingsList"></div>
+            </div>
+
+            <div id="jtab-notifs" hidden>
+              <div class="flex-row between mb-2">
+                <strong>Journey Reminders &amp; Alerts</strong>
+                <button class="btn btn-outline btn-sm" onclick="markAllNotifsRead()">Mark All Read</button>
+              </div>
+              <div id="notificationsList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. DELAY INTELLIGENCE -->
+        <section class="view-section" id="view-delay">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Delay Intelligence Matrix</h2>
+                <p class="card-sub">Transparent scenario-based simulation showing how delays from +0m to +120m impact each qualifying train.</p>
+              </div>
+              <span class="trust-pill trust-simulated">Simulated Scenarios</span>
+            </div>
+            <form id="delayForm">
+              <div class="form-grid form-grid-3">
+                <div class="field">
+                  <label>From Station</label>
+                  <div class="station-wrap">
+                    <input id="delaySource" placeholder="Pune Jn (PUNE)" autocomplete="off" required/>
+                    <div class="station-list" id="delaySource-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>To Station</label>
+                  <div class="station-wrap">
+                    <input id="delayDest" placeholder="Mumbai CSMT (CSMT)" autocomplete="off" required/>
+                    <div class="station-list" id="delayDest-list" hidden></div>
+                  </div>
+                </div>
+                <div class="field"><label>Target Date</label><input id="delayDate" type="date" required/></div>
+                <div class="field"><label>Deadline (24h)</label><input id="delayDeadline" type="time" value="12:00" required/></div>
+                <div class="field"><label>Station-to-Venue (mins)</label><input id="delayVenueMins" type="number" min="0" max="360" value="45" required/></div>
+                <div class="field"><label>Purpose Buffer</label><select id="delayPersona"><option value="standard">Personal (+0m)</option><option value="exam">Exam (+30m)</option><option value="interview">Interview (+20m)</option><option value="hospital">Hospital (+25m)</option><option value="flight">Flight (+60m)</option><option value="meeting">Meeting (+15m)</option></select></div>
+              </div>
+              <div class="flex-row mt-2">
+                <button class="btn btn-primary" type="submit">Run Delay Analysis →</button>
+                <button class="btn btn-soft btn-sm" type="button" onclick="loadDelayDemo()">Demo: Pune → CSMT</button>
+              </div>
+            </form>
+          </div>
+          <div id="delayMatrixResult" class="mt-2"></div>
+        </section>
+
+        <!-- 10. TRAVEL BUDGET -->
+        <section class="view-section" id="view-budget">
+          <div class="grid-3 mb-2">
+            <div class="stat-card"><small>Estimated Budget</small><strong id="budEst">₹0</strong></div>
+            <div class="stat-card"><small>Actual Spent</small><strong id="budAct">₹0</strong></div>
+            <div class="stat-card"><small>Remaining Budget</small><strong id="budRem">₹0</strong></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Travel Budget Planner</h2>
+                <p class="card-sub">Keep estimated budgets and actual travel expenses clearly separated.</p>
+              </div>
+            </div>
+            <form id="expenseForm">
+              <div class="form-grid form-grid-3">
+                <div class="field"><label>Category</label><select id="expCat"><option>Train Fare</option><option>Local Transport</option><option>Food</option><option>Accommodation</option><option>Other</option></select></div>
+                <div class="field"><label>Description</label><input id="expLabel" required placeholder="e.g. Sinhagad CC ticket / Cab"/></div>
+                <div class="field"><label>Amount (₹)</label><input id="expAmount" type="number" step="0.01" min="1" required placeholder="500"/></div>
+                <div class="field"><label>Entry Type</label><select id="expType"><option value="estimated">Estimated</option><option value="actual">Actual Expense</option></select></div>
+                <div class="field"><label>Date</label><input id="expDate" type="date" required/></div>
+                <div class="field"><label>Notes (optional)</label><input id="expNotes" placeholder="Shared / split note"/></div>
+              </div>
+              <button class="btn btn-primary mt-2" type="submit">Add Expense Entry</button>
+            </form>
+          </div>
+          <div class="grid-2 mt-2">
+            <div class="card"><h3 class="card-title mb-2">Category Breakdown</h3><div id="budgetBreakdown"></div></div>
+            <div class="card"><h3 class="card-title mb-2">Saved Expense Records</h3><div id="expensesList"></div></div>
+          </div>
+        </section>
+
+        <!-- 11. GROUP TRAVEL -->
+        <section class="view-section" id="view-groups">
+          <div class="grid-2">
+            <div class="card">
+              <h2 class="card-title">Create Group Journey</h2>
+              <p class="card-sub mb-2">Plan a shared trip with friends, family, or exam mates using a simple invite code.</p>
+              <form id="createGroupForm">
+                <div class="form-grid">
+                  <div class="field span-full"><label>Group Trip Title</label><input id="grpTitle" required placeholder="e.g. JEE Main Delhi Group"/></div>
+                  <div class="field"><label>From</label><input id="grpSource" required placeholder="Kota Jn (KOTA)"/></div>
+                  <div class="field"><label>To</label><input id="grpDest" required placeholder="New Delhi (NDLS)"/></div>
+                  <div class="field"><label>Journey Date</label><input id="grpDate" type="date" required/></div>
+                  <div class="field"><label>Deadline (optional)</label><input id="grpDeadline" type="time"/></div>
+                  <div class="field"><label>Train # (optional)</label><input id="grpTrain" placeholder="12951"/></div>
+                  <div class="field"><label>Your Seat Preference</label><input id="grpPref" placeholder="Lower / Window"/></div>
+                  <div class="field span-full"><label>Shared Notes</label><input id="grpNotes" placeholder="Meet at PF entrance 30m early..."/></div>
+                </div>
+                <button class="btn btn-primary mt-2" type="submit">Create Group &amp; Get Invite Code</button>
+              </form>
+            </div>
+            <div class="card">
+              <h2 class="card-title">Join Existing Group</h2>
+              <p class="card-sub mb-2">Enter the invite code shared by your group organizer.</p>
+              <form id="joinGroupForm">
+                <div class="field"><label>Invite Code</label><input id="joinCode" required placeholder="e.g. TTR-A1B2C3"/></div>
+                <div class="field mt-1"><label>Your Travel Preference</label><input id="joinPref" placeholder="e.g. Window / Veg meal"/></div>
+                <button class="btn btn-teal mt-2" type="submit">Join Group Journey</button>
+              </form>
+            </div>
+          </div>
+          <div class="card mt-2">
+            <h3 class="card-title mb-2">My Group Journeys</h3>
+            <div id="groupsList"></div>
+          </div>
+        </section>
+
+        <!-- 12. TRAVEL COMMUNITY -->
+        <section class="view-section" id="view-community">
+          <div class="notice notice-info mb-2">
+            <span>🛡</span>
+            <div><strong>Privacy &amp; Safety Guardrail:</strong> Do not post PNR numbers, phone numbers, email addresses, or ticket PDFs. Our backend automatically blocks personal contact info and 10-digit PNRs.</div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="flex-row between mb-2">
+                <h2 class="card-title">Passenger Tips &amp; Discussions</h2>
+                <select id="commFilter" onchange="loadCommunityPosts()" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface-alt);">
+                  <option value="All">All Categories</option>
+                  <option value="Travel Tip">Travel Tip</option>
+                  <option value="Station Experience">Station Experience</option>
+                  <option value="Q&amp;A">Q&amp;A</option>
+                  <option value="Safety &amp; Privacy">Safety &amp; Privacy</option>
+                </select>
+              </div>
+              <div id="communityPostsList"></div>
+            </div>
+            <div class="card">
+              <h2 class="card-title">Share a Helpful Tip</h2>
+              <p class="card-sub mb-2">Sign in to contribute station insights or deadline-planning advice.</p>
+              <form id="communityPostForm">
+                <div class="field"><label>Category</label><select id="postCat"><option>Travel Tip</option><option>Station Experience</option><option>Q&amp;A</option></select></div>
+                <div class="field mt-1"><label>Station or Route</label><input id="postLoc" placeholder="e.g. New Delhi (NDLS) / Pune–CSMT"/></div>
+                <div class="field mt-1"><label>Title</label><input id="postTitle" required minlength="5" maxlength="120" placeholder="Short helpful headline"/></div>
+                <div class="field mt-1"><label>Message</label><textarea id="postBody" required minlength="15" maxlength="800" placeholder="Share practical advice (no PNRs, phone numbers, or emails)..."></textarea></div>
+                <button class="btn btn-primary mt-2" type="submit">Publish Post</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 13. PROFILE & SETTINGS -->
+        <section class="view-section" id="view-profile">
+          <div class="grid-2">
+            <div class="card" id="authCard">
+              <div id="loggedOutView">
+                <h2 class="card-title">Sign In or Create Account</h2>
+                <p class="card-sub mb-2">Sync your saved journeys, travel budgets, group plans, and default reporting buffers.</p>
+                <div class="field"><label>Full Name (for new accounts)</label><input id="authName" placeholder="Your name"/></div>
+                <div class="field mt-1"><label>Email</label><input id="authEmail" type="email" placeholder="you@example.com"/></div>
+                <div class="field mt-1"><label>Password (8+ characters)</label><input id="authPassword" type="password" placeholder="••••••••"/></div>
+                <div class="flex-row mt-2">
+                  <button class="btn btn-primary" type="button" onclick="doLogin()">Sign In</button>
+                  <button class="btn btn-outline" type="button" onclick="doRegister()">Create Account</button>
+                </div>
+                <div class="card-sub mt-2" id="authMsg"></div>
+              </div>
+
+              <div id="loggedInView" hidden>
+                <div class="flex-row between mb-2">
+                  <div>
+                    <h2 class="card-title" id="profWelcome">Welcome</h2>
+                    <p class="card-sub" id="profEmail"></p>
+                  </div>
+                  <button class="btn btn-danger btn-sm" type="button" onclick="doLogout()">Sign Out</button>
+                </div>
+                <div class="field"><label>Display Name</label><input id="profNameInput" maxlength="80"/></div>
+                <button class="btn btn-outline btn-sm mt-1" type="button" onclick="saveProfileName()">Save Name</button>
+
+                <hr style="border:0;border-top:1px solid var(--border);margin:20px 0"/>
+                <h3 class="card-title mb-1">Travel Preferences</h3>
+                <div class="form-grid">
+                  <div class="field"><label>Default Purpose Buffer</label><select id="prefPersona"><option value="standard">Personal (+0m)</option><option value="exam">Exam (+30m)</option><option value="interview">Interview (+20m)</option><option value="hospital">Hospital (+25m)</option><option value="flight">Flight (+60m)</option><option value="meeting">Meeting (+15m)</option></select></div>
+                  <div class="field"><label>Default Transit Time (mins)</label><input id="prefBuffer" type="number" min="0" max="240" value="30"/></div>
+                  <div class="field span-full"><label>Home Station</label><input id="prefHomeStation" placeholder="e.g. Pune Jn (PUNE)"/></div>
+                </div>
+                <label class="flex-row mt-1" style="font-size:13px;cursor:pointer">
+                  <input type="checkbox" id="prefNotifs" checked/> Enable journey reminders
+                </label>
+                <button class="btn btn-primary btn-sm mt-2" type="button" onclick="savePreferences()">Save Preferences</button>
+
+                <hr style="border:0;border-top:1px solid var(--border);margin:20px 0"/>
+                <h3 class="card-title mb-1">Change Password</h3>
+                <div class="form-grid">
+                  <div class="field"><label>Current Password</label><input id="pwCurrent" type="password"/></div>
+                  <div class="field"><label>New Password (8+ chars)</label><input id="pwNew" type="password"/></div>
+                </div>
+                <button class="btn btn-outline btn-sm mt-2" type="button" onclick="changePassword()">Update Password</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="card-title">Data &amp; AI Provider Status</h2>
+              <p class="card-sub mb-2">Live transparency of which backend integrations are active.</p>
+              <div id="providerStatusList">Loading provider status...</div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="app-footer">
+        <div><strong>RailGram</strong> · One Platform. Every Railway Journey.</div>
+        <div>Always verify live train schedules, platforms, and PNR status with official <a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener">IRCTC</a> / NTES portals.</div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/js/core.js"></script>
+  <script src="/static/js/planner.js"></script>
+  <script src="/static/js/modules.js"></script>
+</body>
+</html>

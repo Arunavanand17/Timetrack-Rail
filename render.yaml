@@ -1,11 +1,28 @@
 services:
   - type: web
-    name: timetrack-rail-demo
+    name: timetrack-rail
     runtime: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app
+    startCommand: gunicorn app:app --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /api/health
     envVars:
       - key: SECRET_KEY
         generateValue: true
       - key: COOKIE_SECURE
         value: '1'
+      - key: DATABASE_PATH
+        value: /tmp/timetrack_rail.db
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: '1'
+      - key: RATE_LIMIT_BACKEND
+        value: memory
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: REDIS_URL
+        sync: false
