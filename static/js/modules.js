@@ -1,4 +1,4 @@
-/* TimeTrack Rail — Live Status, PNR, Stations, AI, My Journeys, Budget, Groups, Community & Profile */
+/* RailGram — Live Status, PNR, Stations, AI, My Journeys, Budget, Groups, Community & Profile */
 
 /* --- LIVE TRAIN STATUS --- */
 async function trackTrain() {
@@ -455,7 +455,7 @@ async function loadCommunityPosts() {
 async function doRegister() {
   const d = await api('/api/auth/register', jsonBody('POST', { name: $('authName').value, email: $('authEmail').value, password: $('authPassword').value }));
   $('authMsg').textContent = d.error || 'Account created! You are now signed in.';
-  if (!d.error) { await refreshProfile(); showToast('Welcome to TimeTrack Rail!'); }
+  if (!d.error) { await refreshProfile(); showToast('Welcome to RailGram!'); }
 }
 async function doLogin() {
   const d = await api('/api/auth/login', jsonBody('POST', { email: $('authEmail').value, password: $('authPassword').value }));

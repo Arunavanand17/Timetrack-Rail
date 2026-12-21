@@ -39,7 +39,7 @@ def register():
             user_id = cursor.lastrowid
             db.execute(
                 'INSERT INTO notifications (user_id, title, message, kind) VALUES (?, ?, ?, ?)',
-                (user_id, 'Welcome to TimeTrack Rail', 'Save planned journeys, track expenses, and configure your default reporting buffer in Profile & Settings.', 'info')
+                (user_id, 'Welcome to RailGram', 'Save planned journeys, track expenses, and configure your default reporting buffer in Profile & Settings.', 'info')
             )
             row = db.execute('SELECT * FROM users WHERE id=?', (user_id,)).fetchone()
         session.clear()

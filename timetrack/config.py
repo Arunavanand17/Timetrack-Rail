@@ -14,7 +14,7 @@ def _resolve_secret_key() -> tuple[str, bool]:
 
 
 class Config:
-    APP_NAME = 'TimeTrack Rail'
+    APP_NAME = 'RailGram'
     TAGLINE = 'One Platform. Every Railway Journey.'
     VERSION = '2.0.0'
 

@@ -1,4 +1,4 @@
-/* TimeTrack Rail — Core utilities, API client, router, theme, auth & autocomplete */
+/* RailGram — Core utilities, API client, router, theme, auth & autocomplete */
 const $ = id => document.getElementById(id);
 
 function esc(value) {
@@ -19,7 +19,7 @@ const AppState = {
 };
 
 const VIEW_TITLES = {
-  home: 'TimeTrack Rail',
+  home: 'RailGram',
   search: 'Smart Train Search',
   planner: 'Deadline-First Journey Planner',
   delay: 'Delay Intelligence',
@@ -62,7 +62,7 @@ async function api(url, opts = {}) {
     }
     return data;
   } catch (err) {
-    return { error: 'Network error. Please verify the TimeTrack Rail server is running.', status: 0 };
+    return { error: 'Network error. Please verify the RailGram server is running.', status: 0 };
   }
 }
 

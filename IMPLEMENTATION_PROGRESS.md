@@ -93,6 +93,19 @@
 - **Security Tests (`tests/test_timetrack.py`)**:
   - Added 2 new test methods covering unauthorized community actions (`401`), duplicate votes (`409`), invalid/duplicate/self reports, 5-user auto-hide threshold, owner-only delete (`404`), invalid category (`400`), `429` + `Retry-After`, SQLi resistance, and FK cascade deletion (`12/12 OK`).
 
+### Phase 10 — Final Engineering Audit & Production Readiness (DONE)
+- **Atomic Redis Lua Rate Limiter (`timetrack/services/security.py`)**:
+  - Replaced non-atomic Redis pipeline with `ATOMIC_RATE_LIMIT_LUA` (`ZREMRANGEBYSCORE` + `ZCARD` + conditional `ZADD` with UUID members + `PEXPIRE` + accurate oldest-entry `Retry-After`).
+  - Added thread-safe `_MEM_LOCK` for in-memory limiter and `_REDIS_LOCK` with `30s` failure cooldown for Redis initialization/recovery.
+  - Added `math.ceil` for accurate memory `Retry-After`.
+- **Database Architecture & Persistence Honesty (`DATABASE_MIGRATION.md`)**:
+  - Clearly documented SQLite as the **only currently implemented database** and PostgreSQL (`DATABASE_URL`) as future work.
+  - Documented Vercel serverless ephemeral `/tmp`, Render free-tier ephemeral `/tmp` vs Persistent Disk, and SQLite online backup/recovery strategy.
+- **Branding Unification (`RailGram` — *One Platform. Every Railway Journey.*)**:
+  - Updated `APP_NAME`, browser title, inline SVG favicon (`RG`), sidebar/topbar, footer, AI prompts/welcome, share text, welcome notification, and community starter author strings to **RailGram** while preserving existing visual design and Python package path (`timetrack/`).
+- **Verification**:
+  - Added concurrent thread-pool memory rate-limiter test, atomic Redis Lua contract test, and 13-module smoke test.
+
 ## Remaining / Future Work (External Requirements)
 - Connect an authorized CRIS/IRCTC/partner API for live GPS status, real-time PNR, seat availability, and fares (no paid calls made without explicit approval).
 - Optional: Set `GEMINI_API_KEY` in `.env` for live Gemini 2.5 Flash responses.

@@ -286,21 +286,21 @@ def init_db(db_path: str):
         if count == 0:
             starters = [
                 (
-                    'TimeTrack Rail Team', 'Travel Tip', 'All Corridors',
+                    'RailGram Team', 'Travel Tip', 'All Corridors',
                     'Keep a 60+ minute buffer for morning exam reporting',
                     'Most national exam centres (UPSC, JEE, NEET) close entry gates 30 minutes before the paper starts. Pair the Exam Centre persona preset (+30m) with at least 30-45 minutes of local transit margin to absorb minor signal delays.',
                     18
                 ),
                 (
-                    'TimeTrack Rail Team', 'Station Experience', 'Mumbai CSMT (CSMT)',
+                    'RailGram Team', 'Station Experience', 'Mumbai CSMT (CSMT)',
                     'Exit tips for faster cab & metro connections at CSMT',
                     'Allow 10-15 extra minutes during weekday morning peak hours (8:30 AM - 10:30 AM) to walk from mainline platforms to the prepaid taxi/app-cab pickup area outside CSMT.',
                     11
                 ),
                 (
-                    'TimeTrack Rail Team', 'Safety & Privacy', 'Community Guidelines',
+                    'RailGram Team', 'Safety & Privacy', 'Community Guidelines',
                     'Never share PNR numbers, ticket PDFs, or phone numbers publicly',
-                    'For passenger safety, TimeTrack Rail automatically blocks 10-digit PNR numbers, phone numbers, and email addresses from public community posts.',
+                    'For passenger safety, RailGram automatically blocks 10-digit PNR numbers, phone numbers, and email addresses from public community posts.',
                     24
                 ),
             ]

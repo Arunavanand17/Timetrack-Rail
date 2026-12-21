@@ -124,7 +124,7 @@ def generate_assistant_fallback(question: str, context: dict | None = None) -> s
         )
     if any(k in q for k in ['buffer', 'delay', 'safety', 'flight', 'interview', 'hospital', 'margin']):
         return (
-            '⏱️ Recommended Safety Buffers (TimeTrack Rail Framework):\n\n'
+            '⏱️ Recommended Safety Buffers (RailGram Framework):\n\n'
             '• Exam Centre: +30m mandatory gate buffer + aim for 60m+ spare (Safe).\n'
             '• Flight Connection: +60m check-in/bag-drop buffer + consider arriving 2–3 hrs prior.\n'
             '• Hospital OPD: +25m registration/token buffer.\n'
@@ -133,7 +133,7 @@ def generate_assistant_fallback(question: str, context: dict | None = None) -> s
             'Use the Delay Stress-Test Slider or Delay Intelligence matrix to inspect resilience.' + ctx_note
         )
     return (
-        '✨ TimeTrack Rail Travel Assistant (Offline Mode):\n\n'
+        '✨ RailGram Travel Assistant (Offline Mode):\n\n'
         f'You asked: "{question}"\n\n'
         'I can help compare scheduled train options, explain deadline buffers, stress-test delay scenarios, '
         'build exam/interview travel checklists, and guide station transfers across our 9 bidirectional corridors.\n\n'
@@ -168,7 +168,7 @@ def answer_assistant_question(question: str, context: dict | None = None) -> tup
             contents=f'{ctx_block}User question: {question}',
             config=types.GenerateContentConfig(
                 system_instruction=(
-                    'You are TimeTrack Rail AI, India\'s intelligent railway journey companion. '
+                    'You are RailGram AI, India\'s intelligent railway journey companion. '
                     'Reply clearly and concisely. Use the supplied journey context when present. '
                     'CRITICAL: Never fabricate live train GPS status, PNR status, confirmed bookings, '
                     'ticket prices, or real-time platform numbers. If live data is unavailable, clearly state so.'

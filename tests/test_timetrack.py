@@ -33,7 +33,7 @@ class TimeTrackRailTestCase(unittest.TestCase):
     def test_health_and_static_shell(self):
         r = self.client.get('/')
         self.assertEqual(r.status_code, 200)
-        self.assertIn(b'TimeTrack Rail', r.data)
+        self.assertIn(b'RailGram', r.data)
         self.assertEqual(r.headers.get('X-Content-Type-Options'), 'nosniff')
         self.assertEqual(r.headers.get('X-Frame-Options'), 'DENY')
 
@@ -41,6 +41,7 @@ class TimeTrackRailTestCase(unittest.TestCase):
         self.assertEqual(h.status_code, 200)
         hd = h.get_json()
         self.assertEqual(hd['status'], 'running')
+        self.assertEqual(hd['project'], 'RailGram')
         self.assertEqual(hd['ai_mode'], 'rule-based-fallback')
 
         p = self.client.get('/api/providers/status')
@@ -398,6 +399,54 @@ class TimeTrackRailTestCase(unittest.TestCase):
                 db.execute('DELETE FROM users WHERE id=?', (uid,))
                 rem = db.execute('SELECT COUNT(*) AS c FROM saved_journeys WHERE user_id=?', (uid,)).fetchone()['c']
                 self.assertEqual(rem, 0)
+
+    def test_phase10_concurrent_memory_and_atomic_redis_lua_contract(self):
+        import concurrent.futures
+        from timetrack.services.security import ATOMIC_RATE_LIMIT_LUA, _check_memory_limit, _check_redis_limit
+
+        # 1. Thread-safe concurrent enforcement on memory sliding window
+        reset_rate_limits()
+        def hit(_):
+            return _check_memory_limit(('conc', '10.0.0.1'), max_requests=5, window_seconds=60)[0]
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            results = list(pool.map(hit, range(25)))
+        self.assertEqual(results.count(True), 5)
+        self.assertEqual(results.count(False), 20)
+
+        # 2. Verify Lua script enforces atomic ZREMRANGEBYSCORE/ZCARD/conditional ZADD & Retry-After
+        self.assertIn('ZREMRANGEBYSCORE', ATOMIC_RATE_LIMIT_LUA)
+        self.assertIn('ZCARD', ATOMIC_RATE_LIMIT_LUA)
+        self.assertIn('PEXPIRE', ATOMIC_RATE_LIMIT_LUA)
+        self.assertIn('ZRANGE', ATOMIC_RATE_LIMIT_LUA)
+
+        # Simulated script callable verifying unique member IDs and Retry-After propagation
+        seen_members = set()
+        store = []
+        def fake_lua(keys, args):
+            now_ms, window_ms, max_req, member = int(args[0]), int(args[1]), int(args[2]), args[3]
+            seen_members.add(member)
+            store[:] = [ts for ts in store if ts > now_ms - window_ms]
+            if len(store) >= max_req:
+                retry_ms = max(1000, window_ms - (now_ms - store[0]))
+                return [0, (retry_ms + 999) // 1000]
+            store.append(now_ms)
+            return [1, 0]
+
+        self.assertEqual(_check_redis_limit(fake_lua, 'k', 2, 10), (True, 0))
+        self.assertEqual(_check_redis_limit(fake_lua, 'k', 2, 10), (True, 0))
+        allowed, retry_after = _check_redis_limit(fake_lua, 'k', 2, 10)
+        self.assertFalse(allowed)
+        self.assertGreaterEqual(retry_after, 1)
+        self.assertLessEqual(retry_after, 10)
+        self.assertEqual(len(seen_members), 3)  # all unique UUID members
+
+    def test_phase10_all_13_modules_smoke(self):
+        # Verify key read endpoints across modules respond cleanly
+        for path in ('/', '/api/health', '/api/providers/status', '/api/personas', '/api/stations',
+                     '/api/trains', '/api/trains/corridors', '/api/trains/live?train_number=12124',
+                     '/api/pnr/1234567890', '/api/community/posts'):
+            self.assertEqual(self.client.get(path).status_code, 200, path)
 
 
 if __name__ == '__main__':

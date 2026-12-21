@@ -1,4 +1,4 @@
-/* TimeTrack Rail — Home quick search, Smart Search, Deadline-First Planner & Delay Intelligence */
+/* RailGram — Home quick search, Smart Search, Deadline-First Planner & Delay Intelligence */
 
 const PERSONA_NOTES = {
   standard: '+0m (Personal Travel)',
@@ -73,7 +73,7 @@ function buildGoogleCalendarUrl(train, deadline, adjustedSpare) {
   const depT = (train.dep_time || '00:00').replace(':', '') + '00';
   const arrT = (train.arr_time || '00:00').replace(':', '') + '00';
   const lines = [
-    'TimeTrack Rail Journey Plan (Scheduled Reference)',
+    'RailGram Journey Plan (Scheduled Reference)',
     `Train: ${train.train_number} ${train.train_name}`,
     `Route: ${train.source} (${train.dep_time}) -> ${train.destination} (${train.arr_time})`,
   ];
@@ -86,7 +86,7 @@ function buildGoogleCalendarUrl(train, deadline, adjustedSpare) {
 function shareJourneyPlan(train, deadline, venueArr, spare) {
   const tag = spare >= 60 ? 'SAFE' : (spare >= 30 ? 'TIGHT' : (spare >= 0 ? 'RISKY' : 'MISSED DEADLINE'));
   const text = [
-    `*TimeTrack Rail Journey Plan*`,
+    `*RailGram Journey Plan*`,
     `Train: ${train.train_number} ${train.train_name}`,
     `Route: ${train.source} (${train.dep_time}) → ${train.destination} (${train.arr_time})`,
     `Estimated Venue Arrival: ${venueArr} (Deadline: ${deadline})`,
